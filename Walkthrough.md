@@ -31,3 +31,28 @@ Three things you should know
 3. Some choices are deliberate. These are listed in the README, which may be handy for audit practice. Recovering from a loss is charged the fee as if it were new yield. Tokens sent straight to the vault also count as yield. Tokens that take a fee on transfer aren't supported. And totalAssets reverts if the strategy's reporting fails, rather than reporting 0 and mispricing shares."
 
 all in all it thinks it created a secure and well created vault. great. we'll see about that.
+
+Starting the audit:
+
+1. I review what the protocol is about. id read the documentation usually, this time there's only a readme. so i'll be relying on the readme, I will also ask for claude AI to review and give a sumary in a clear language, also look directly at the code only for the most complex/interesting parts. lastly, my favorite, ill make a flowchart showing the entire vault, that should suffice for giving me enough context to get going.
+
+so the readme was short. now i know there's one main vault contract, and another that is strategy. that's the main layout. there are 4 roles. 3 powerful ones and a general one for anybody. the given vault logic is fairly straight forward.
+
+ran slither to see the entry points. wanted to see what fundtions are for everybody and for priveledged.
+
+![slither-entry-points.png didn't load](pictures/slither-entry-points.png)
+
+afterwards ran the ai to tell me the main qualities of this vault
+
+![alt text](pictures/ai-overview.png)
+ill keep in mind for manual analysis part of the things it warned me about
+
+i used this prompt to create a flowchart - "make a flowchart of the implementation smart contracts in src/ (not interfaces). i want you to make the flowchart in mermaid code. focus on actors external calls into the system. make sure to use priveledged actors as well as simple external non-priveldged users."
+in excalidraw it looked like ![alt text](pictures/first_flowchart.png)
+
+I wanted the see which functions change state so i asked it - "keep the flowchart as is. just color the functions which change state, keep the view functions uncolored or a specific boring color. then paste the mermaid code only into a seperate mermaid file"
+which got me![alt text](pictures/second_flowchart.png)
+
+back in the day i used to also ask for the ai to make security considerations on this canvas, but that always went poorly. it would focus too hard on the security and make the flowchart either incorectly or extremly unreadable with all the security considerations.
+
+after reading through the flowchart for a bit, i think im ready to get going with some actuall security work.

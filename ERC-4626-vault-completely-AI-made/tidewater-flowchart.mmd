@@ -1,0 +1,171 @@
+flowchart LR
+    %% ───────────── ACTORS ─────────────
+    subgraph PRIV["Privileged actors"]
+        OWNER(["Owner<br/>(Ownable2Step)"])
+        PENDING(["Pending owner"])
+        KEEPER(["Keeper<br/>(or owner)"])
+        GUARDIAN(["Guardian<br/>(or owner)"])
+    end
+
+    subgraph UNPRIV["Unprivileged actors"]
+        USER(["User / depositor"])
+        SPENDER(["Approved spender<br/>(has share allowance)"])
+        ANYONE(["Anyone"])
+    end
+
+    FEERCP(["feeRecipient<br/>(passive, receives fee shares)"])
+
+    %% ───────────── VAULT ─────────────
+    subgraph VAULT["TidewaterVault (ERC-4626 + ERC20 shares)"]
+        direction TB
+
+        subgraph V_USER["User entry points"]
+            DEP["deposit(assets, receiver)"]
+            MINT["mint(shares, receiver)"]
+            WD["withdraw(assets, receiver, owner)"]
+            RED["redeem(shares, receiver, owner)"]
+            ERC20F["transfer / approve / transferFrom"]
+            VIEWS["views: totalAssets, convertTo*,<br/>preview*, max*"]
+            ACC["accrueFee()"]
+        end
+
+        subgraph V_OPS["Operational entry points"]
+            ALLOC["allocate(assets)"]
+            DEALLOC["deallocate(assets)<br/>max = pull all withdrawable"]
+            PAUSE["pause()"]
+        end
+
+        subgraph V_ADMIN["Owner-only admin"]
+            UNPAUSE["unpause()"]
+            SETSTRAT["setStrategy(newStrategy)<br/>requires old.totalAssets() == 0"]
+            SETFEE["setPerformanceFee(fee) ≤ 20%"]
+            SETRCP["setFeeRecipient(addr)"]
+            SETCAP["setDepositCap(cap)"]
+            SETKEEP["setKeeper(addr)"]
+            SETGUARD["setGuardian(addr)"]
+            OWN["transferOwnership /<br/>renounceOwnership"]
+            ACCEPT["acceptOwnership()"]
+        end
+
+        subgraph V_INT["Internal logic"]
+            ACCRUE["_accrueFee()<br/>mint fee shares, checkpoint lastTotalAssets"]
+            TA["totalAssets()<br/>idle + strategy.totalAssets()"]
+            LIQ["_availableLiquidity()<br/>idle + try strategy.maxWithdraw()"]
+            IDLE["_ensureIdle(assets)<br/>pull shortfall from strategy"]
+            SYNC["_syncTotalAssets()"]
+        end
+    end
+
+    %% ───────────── STRATEGY ─────────────
+    subgraph STRAT["LendingPoolStrategy"]
+        S_DEP["deposit(assets)<br/>onlyVault"]
+        S_WD["withdraw(assets, receiver)<br/>onlyVault, exact amount"]
+        S_TA["totalAssets()"]
+        S_MAX["maxWithdraw()<br/>min(balance, pool liquidity)"]
+        S_META["asset() / vault()"]
+    end
+
+    %% ───────────── EXTERNAL ─────────────
+    TOKEN[("Underlying asset<br/>ERC20, e.g. USDC")]
+    POOL[("LendingPool<br/>(external)")]
+
+    %% ───────────── UNPRIVILEGED CALLS ─────────────
+    USER -->|"nonReentrant, whenNotPaused"| DEP
+    USER -->|"nonReentrant, whenNotPaused"| MINT
+    USER -->|"nonReentrant, whenNotPaused"| WD
+    USER -->|"nonReentrant, whenNotPaused"| RED
+    USER --> ERC20F
+    SPENDER -->|"on behalf of owner<br/>_spendAllowance"| WD
+    SPENDER -->|"on behalf of owner<br/>_spendAllowance"| RED
+    SPENDER --> ERC20F
+    ANYONE -->|"nonReentrant"| ACC
+    ANYONE --> VIEWS
+
+    %% ───────────── PRIVILEGED CALLS ─────────────
+    KEEPER -->|"onlyKeeper, whenNotPaused"| ALLOC
+    KEEPER -->|"onlyKeeperOrGuardian"| DEALLOC
+    GUARDIAN -->|"onlyKeeperOrGuardian<br/>works while paused"| DEALLOC
+    GUARDIAN -->|"onlyGuardian"| PAUSE
+
+    OWNER -->|"also has keeper and guardian powers"| ALLOC
+    OWNER --> DEALLOC
+    OWNER --> PAUSE
+    OWNER -->|"onlyOwner"| UNPAUSE
+    OWNER -->|"onlyOwner, nonReentrant"| SETSTRAT
+    OWNER -->|"onlyOwner, nonReentrant"| SETFEE
+    OWNER -->|"onlyOwner, nonReentrant"| SETRCP
+    OWNER -->|"onlyOwner"| SETCAP
+    OWNER -->|"onlyOwner"| SETKEEP
+    OWNER -->|"onlyOwner"| SETGUARD
+    OWNER -->|"onlyOwner"| OWN
+    PENDING -->|"2-step handover"| ACCEPT
+
+    %% ───────────── INTERNAL FLOWS ─────────────
+    DEP --> ACCRUE
+    MINT --> ACCRUE
+    WD --> ACCRUE
+    RED --> ACCRUE
+    ACC --> ACCRUE
+    ALLOC --> ACCRUE
+    DEALLOC --> ACCRUE
+    SETSTRAT --> ACCRUE
+    SETFEE --> ACCRUE
+    SETRCP --> ACCRUE
+    VIEWS --> TA
+    ACCRUE --> TA
+    ACCRUE -->|"_mint fee shares"| FEERCP
+
+    WD -->|"maxWithdraw check"| LIQ
+    RED -->|"maxRedeem check"| LIQ
+    WD --> IDLE
+    RED --> IDLE
+
+    ALLOC --> SYNC
+    DEALLOC --> SYNC
+    SETSTRAT --> SYNC
+
+    %% ───────────── VAULT → STRATEGY ─────────────
+    TA --> S_TA
+    LIQ -->|"try/catch"| S_MAX
+    IDLE --> S_WD
+    ALLOC -->|"forceApprove, then call"| S_DEP
+    DEALLOC --> S_MAX
+    DEALLOC --> S_WD
+    SETSTRAT -->|"old.totalAssets()<br/>new.asset() / new.vault()"| S_META
+
+    %% ───────────── TOKEN MOVES ─────────────
+    DEP -->|"safeTransferFrom user → vault"| TOKEN
+    MINT -->|"safeTransferFrom user → vault"| TOKEN
+    WD -->|"safeTransfer vault → receiver"| TOKEN
+    RED -->|"safeTransfer vault → receiver"| TOKEN
+
+    %% ───────────── STRATEGY → POOL ─────────────
+    S_DEP -->|"transferFrom vault, approve pool"| TOKEN
+    S_DEP -->|"supply"| POOL
+    S_WD -->|"withdraw to receiver"| POOL
+    S_TA -->|"balanceOf"| POOL
+    S_MAX -->|"balanceOf, availableLiquidity"| POOL
+
+    %% ───────────── BLOCKED PATHS ─────────────
+    ANYONE -.->|"reverts: OnlyVault"| S_DEP
+    ANYONE -.->|"reverts: OnlyVault"| S_WD
+
+    %% ───────────── STYLES ─────────────
+    classDef priv fill:#fde2e2,stroke:#c0392b,color:#000
+    classDef unpriv fill:#e2f0fd,stroke:#2471a3,color:#000
+    classDef ext fill:#eee,stroke:#555,color:#000
+    classDef stateChange fill:#ffd27f,stroke:#b9770e,stroke-width:2px,color:#000
+    classDef viewFn fill:#f4f4f4,stroke:#aaa,stroke-dasharray:4 3,color:#555
+
+    class OWNER,PENDING,KEEPER,GUARDIAN priv
+    class USER,SPENDER,ANYONE,FEERCP unpriv
+    class TOKEN,POOL ext
+
+    class DEP,MINT,WD,RED,ERC20F,ACC stateChange
+    class ALLOC,DEALLOC,PAUSE stateChange
+    class UNPAUSE,SETSTRAT,SETFEE,SETRCP,SETCAP,SETKEEP,SETGUARD,OWN,ACCEPT stateChange
+    class ACCRUE,IDLE,SYNC stateChange
+    class S_DEP,S_WD stateChange
+
+    class VIEWS,TA,LIQ viewFn
+    class S_TA,S_MAX,S_META viewFn
