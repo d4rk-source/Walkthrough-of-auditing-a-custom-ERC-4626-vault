@@ -1,0 +1,387 @@
+{
+  "S00": {
+    "group": "Setup",
+    "level": "SETUP",
+    "severity": "Setup",
+    "title": "fundUser() can credit the asset",
+    "clause": "Kit requirement: `deal` failed; override fundUser() (rebasing / non-standard storage token?)"
+  },
+  "S01": {
+    "group": "Setup",
+    "level": "SETUP",
+    "severity": "Setup",
+    "title": "Vault accepts a basic deposit",
+    "clause": "Kit requirement: most action checks are vacuous if deposits revert (paused, whitelisted, missing setup)"
+  },
+  "S02": {
+    "group": "Setup",
+    "level": "SETUP",
+    "severity": "Setup",
+    "title": "simulateYield() moves the share price",
+    "clause": "Kit requirement: donations are ignored by this vault, so share-price perturbation is inactive; override simulateYield()"
+  },
+  "C01": {
+    "group": "Views must not revert",
+    "level": "MUST",
+    "severity": "Low",
+    "title": "totalAssets() must not revert",
+    "clause": "totalAssets: MUST NOT revert."
+  },
+  "C02": {
+    "group": "Views must not revert",
+    "level": "MUST",
+    "severity": "Low",
+    "title": "convertToShares() must not revert for reasonable input",
+    "clause": "convertToShares: MUST NOT revert unless due to integer overflow caused by an unreasonably large input."
+  },
+  "C03": {
+    "group": "Views must not revert",
+    "level": "MUST",
+    "severity": "Low",
+    "title": "convertToAssets() must not revert for reasonable input",
+    "clause": "convertToAssets: MUST NOT revert unless due to integer overflow caused by an unreasonably large input."
+  },
+  "C04": {
+    "group": "Views must not revert",
+    "level": "MUST",
+    "severity": "Low",
+    "title": "maxDeposit() must not revert",
+    "clause": "maxDeposit: MUST NOT revert."
+  },
+  "C05": {
+    "group": "Views must not revert",
+    "level": "MUST",
+    "severity": "Low",
+    "title": "maxMint() must not revert",
+    "clause": "maxMint: MUST NOT revert."
+  },
+  "C06": {
+    "group": "Views must not revert",
+    "level": "MUST",
+    "severity": "Low",
+    "title": "maxWithdraw() must not revert",
+    "clause": "maxWithdraw: MUST NOT revert."
+  },
+  "C07": {
+    "group": "Views must not revert",
+    "level": "MUST",
+    "severity": "Low",
+    "title": "maxRedeem() must not revert",
+    "clause": "maxRedeem: MUST NOT revert."
+  },
+  "C10": {
+    "group": "Preview vs action",
+    "level": "MUST",
+    "severity": "Medium",
+    "title": "previewDeposit() must not exceed shares minted by deposit()",
+    "clause": "previewDeposit: MUST return as close to and no more than the exact amount of Vault shares that would be minted in a deposit call in the same transaction."
+  },
+  "C11": {
+    "group": "Preview vs action",
+    "level": "MUST",
+    "severity": "Medium",
+    "title": "deposit() pulls exactly `assets` and returns the shares credited",
+    "clause": "deposit: Mints shares Vault shares to receiver by depositing exactly assets of underlying tokens."
+  },
+  "C12": {
+    "group": "Preview vs action",
+    "level": "MUST",
+    "severity": "Medium",
+    "title": "previewMint() must not be less than assets pulled by mint()",
+    "clause": "previewMint: MUST return as close to and no fewer than the exact amount of assets that would be deposited in a mint call in the same transaction."
+  },
+  "C13": {
+    "group": "Preview vs action",
+    "level": "MUST",
+    "severity": "Medium",
+    "title": "mint() credits exactly `shares` and returns the assets pulled",
+    "clause": "mint: Mints exactly shares Vault shares to receiver by depositing assets of underlying tokens."
+  },
+  "C14": {
+    "group": "Preview vs action",
+    "level": "MUST",
+    "severity": "Medium",
+    "title": "previewWithdraw() must not be less than shares burned by withdraw()",
+    "clause": "previewWithdraw: MUST return as close to and no fewer than the exact amount of Vault shares that would be burned in a withdraw call in the same transaction."
+  },
+  "C15": {
+    "group": "Preview vs action",
+    "level": "MUST",
+    "severity": "Medium",
+    "title": "withdraw() sends exactly `assets` and returns the shares burned",
+    "clause": "withdraw: Burns shares from owner and sends exactly assets of underlying tokens to receiver."
+  },
+  "C16": {
+    "group": "Preview vs action",
+    "level": "MUST",
+    "severity": "Medium",
+    "title": "previewRedeem() must not exceed assets returned by redeem()",
+    "clause": "previewRedeem: MUST return as close to and no more than the exact amount of assets that would be withdrawn in a redeem call in the same transaction."
+  },
+  "C17": {
+    "group": "Preview vs action",
+    "level": "MUST",
+    "severity": "Medium",
+    "title": "redeem() burns exactly `shares` and returns the assets sent",
+    "clause": "redeem: Burns exactly shares from owner and sends assets of underlying tokens to receiver."
+  },
+  "C20": {
+    "group": "max* accuracy",
+    "level": "MUST",
+    "severity": "Low-Medium",
+    "title": "deposit() within maxDeposit() must not revert",
+    "clause": "maxDeposit: MUST return the maximum amount of assets deposit would allow to be deposited for receiver and not cause a revert, which MUST NOT be higher than the actual maximum that would be accepted."
+  },
+  "C21": {
+    "group": "max* accuracy",
+    "level": "MUST",
+    "severity": "Low-Medium",
+    "title": "mint() within maxMint() must not revert",
+    "clause": "maxMint: MUST return the maximum amount of shares mint would allow to be deposited to receiver and not cause a revert, which MUST NOT be higher than the actual maximum that would be accepted."
+  },
+  "C22": {
+    "group": "max* accuracy",
+    "level": "MUST",
+    "severity": "Low-Medium",
+    "title": "withdraw() within maxWithdraw() must not revert",
+    "clause": "maxWithdraw: MUST return the maximum amount of assets that could be transferred from owner through withdraw and not cause a revert, which MUST NOT be higher than the actual maximum that would be accepted."
+  },
+  "C23": {
+    "group": "max* accuracy",
+    "level": "MUST",
+    "severity": "Low-Medium",
+    "title": "redeem() within maxRedeem() must not revert",
+    "clause": "maxRedeem: MUST return the maximum amount of shares that could be transferred from owner through redeem and not cause a revert, which MUST NOT be higher than the actual maximum that would be accepted."
+  },
+  "C24": {
+    "group": "max* accuracy",
+    "level": "MUST",
+    "severity": "Low",
+    "title": "maxWithdraw()/maxRedeem() are 0 for an owner with no shares",
+    "clause": "maxWithdraw/maxRedeem: MUST NOT be higher than the actual maximum that would be accepted."
+  },
+  "C25": {
+    "group": "max* accuracy",
+    "level": "MUST",
+    "severity": "Low",
+    "title": "maxDeposit()/maxMint() ignore the owner's asset balance",
+    "clause": "maxDeposit/maxMint: MUST NOT rely on balanceOf of asset."
+  },
+  "C30": {
+    "group": "Rounding (vault-favouring)",
+    "level": "MUST",
+    "severity": "High",
+    "title": "deposit -> redeem round trip yields no profit",
+    "clause": "Security Considerations: Vault implementers MUST round in favour of the Vault (deposit/redeem round down)."
+  },
+  "C31": {
+    "group": "Rounding (vault-favouring)",
+    "level": "MUST",
+    "severity": "High",
+    "title": "mint -> redeem round trip yields no profit",
+    "clause": "Security Considerations: mint MUST round up the assets required; redeem MUST round down the assets returned."
+  },
+  "C32": {
+    "group": "Rounding (vault-favouring)",
+    "level": "MUST",
+    "severity": "High",
+    "title": "withdraw -> deposit round trip yields no extra shares",
+    "clause": "Security Considerations: withdraw MUST round up the shares burned; deposit MUST round down the shares minted."
+  },
+  "C33": {
+    "group": "Rounding (vault-favouring)",
+    "level": "MUST",
+    "severity": "High",
+    "title": "redeem -> mint round trip costs at least what was received",
+    "clause": "Security Considerations: redeem MUST round down assets out; mint MUST round up assets in."
+  },
+  "C34": {
+    "group": "Rounding (vault-favouring)",
+    "level": "SHOULD",
+    "severity": "Low",
+    "title": "previewDeposit() <= convertToShares()",
+    "clause": "convertToShares rounds down and excludes fees; previewDeposit includes fees. A favourable discrepancy suggests user-favouring rounding. Verify manually."
+  },
+  "C35": {
+    "group": "Rounding (vault-favouring)",
+    "level": "SHOULD",
+    "severity": "Low",
+    "title": "previewMint() >= convertToAssets()",
+    "clause": "previewMint rounds up and includes fees; convertToAssets rounds down. A lower previewMint suggests user-favouring rounding. Verify manually."
+  },
+  "C36": {
+    "group": "Rounding (vault-favouring)",
+    "level": "SHOULD",
+    "severity": "Low",
+    "title": "previewWithdraw() >= convertToShares()",
+    "clause": "previewWithdraw rounds up and includes fees; convertToShares rounds down. A lower previewWithdraw suggests user-favouring rounding. Verify manually."
+  },
+  "C37": {
+    "group": "Rounding (vault-favouring)",
+    "level": "SHOULD",
+    "severity": "Low",
+    "title": "previewRedeem() <= convertToAssets()",
+    "clause": "previewRedeem rounds down and includes fees; convertToAssets rounds down and excludes fees. A higher previewRedeem suggests user-favouring rounding. Verify manually."
+  },
+  "C38": {
+    "group": "Security",
+    "level": "SECURITY",
+    "severity": "Medium",
+    "title": "Assets held by an empty vault (totalSupply == 0) are not captured by the next depositor",
+    "clause": "Yield, rewards or dust that reach the vault after every holder exited are claimable by whoever deposits next (e.g. solmate's `supply == 0 ? assets` branch). Virtual shares/assets (OZ offset) prevent it."
+  },
+  "C40": {
+    "group": "Caller independence",
+    "level": "MUST",
+    "severity": "Low",
+    "title": "convertToShares()/convertToAssets() do not vary by caller",
+    "clause": "convertToShares/convertToAssets: MUST NOT show any variations depending on the caller."
+  },
+  "C41": {
+    "group": "Caller independence",
+    "level": "SHOULD",
+    "severity": "Info",
+    "title": "preview*() do not vary by caller",
+    "clause": "preview*: MUST NOT account for limits and should act as though the action would be accepted regardless of the user's balances/approvals."
+  },
+  "C50": {
+    "group": "Allowances",
+    "level": "MUST",
+    "severity": "Critical",
+    "title": "withdraw() by a third party without share allowance must revert",
+    "clause": "withdraw: MUST support a withdraw flow where the shares are burned from owner directly where owner is msg.sender or msg.sender has ERC-20 approval over the shares of owner."
+  },
+  "C51": {
+    "group": "Allowances",
+    "level": "MUST",
+    "severity": "Critical",
+    "title": "redeem() by a third party without share allowance must revert",
+    "clause": "redeem: MUST support a redeem flow where the shares are burned from owner directly where owner is msg.sender or msg.sender has ERC-20 approval over the shares of owner."
+  },
+  "C52": {
+    "group": "Allowances",
+    "level": "MUST",
+    "severity": "High",
+    "title": "withdraw() by an approved spender spends exactly the shares burned",
+    "clause": "withdraw/ERC-20: spending a third party's shares requires and consumes ERC-20 allowance."
+  },
+  "C53": {
+    "group": "Allowances",
+    "level": "MUST",
+    "severity": "High",
+    "title": "redeem() by an approved spender spends exactly `shares` of allowance",
+    "clause": "redeem/ERC-20: spending a third party's shares requires and consumes ERC-20 allowance."
+  },
+  "C60": {
+    "group": "Events",
+    "level": "MUST",
+    "severity": "Low",
+    "title": "deposit() emits Deposit(sender, owner, assets, shares)",
+    "clause": "Deposit event: MUST be emitted when tokens are deposited into the Vault via the mint and deposit methods."
+  },
+  "C61": {
+    "group": "Events",
+    "level": "MUST",
+    "severity": "Low",
+    "title": "mint() emits Deposit(sender, owner, assets, shares)",
+    "clause": "Deposit event: MUST be emitted when tokens are deposited into the Vault via the mint and deposit methods."
+  },
+  "C62": {
+    "group": "Events",
+    "level": "MUST",
+    "severity": "Low",
+    "title": "withdraw() emits Withdraw(sender, receiver, owner, assets, shares)",
+    "clause": "Withdraw event: MUST be emitted when shares are withdrawn from the Vault in EIP-4626.redeem or EIP-4626.withdraw methods."
+  },
+  "C63": {
+    "group": "Events",
+    "level": "MUST",
+    "severity": "Low",
+    "title": "redeem() emits Withdraw(sender, receiver, owner, assets, shares)",
+    "clause": "Withdraw event: MUST be emitted when shares are withdrawn from the Vault in EIP-4626.redeem or EIP-4626.withdraw methods."
+  },
+  "C70": {
+    "group": "Security",
+    "level": "SECURITY",
+    "severity": "High",
+    "title": "First-depositor donation (inflation) attack is not profitable",
+    "clause": "Security Considerations: share-price inflation via donation to an empty vault. Attacker: tiny deposit, donate, front-run victim."
+  },
+  "C71": {
+    "group": "Security",
+    "level": "SECURITY",
+    "severity": "Medium",
+    "title": "First-depositor donation attack cannot grief the victim beyond tolerance",
+    "clause": "Victim loss bounded by inflationMaxVictimLossBps() (default 1%). Unprofitable for the attacker, but still a griefing vector."
+  },
+  "C72": {
+    "group": "Security",
+    "level": "SHOULD",
+    "severity": "Info",
+    "title": "Vault decimals >= asset decimals",
+    "clause": "Strongly recommended to mirror the underlying token's decimals; fewer decimals than the asset loses precision."
+  },
+  "E01": {
+    "group": "Economic invariants",
+    "level": "INVARIANT",
+    "severity": "High",
+    "title": "Actor balances change only through actions they take part in",
+    "clause": "Economic invariant: a third party's deposit, exit, transfer, or yield/time passing must not move another user's shares or assets."
+  },
+  "E02": {
+    "group": "Economic invariants",
+    "level": "INVARIANT",
+    "severity": "High",
+    "title": "No value created: assets out + remaining claims <= assets in + exogenous yield",
+    "clause": "Economic invariant (value conservation): sum over actors of assets withdrawn plus convertToAssets(shares) must not exceed seed + deposits + the increase in totalAssets during yield/time steps. Violations mean leaked value or overstated totalAssets (insolvency)."
+  },
+  "E03": {
+    "group": "Economic invariants",
+    "level": "INVARIANT",
+    "severity": "High",
+    "title": "Every actor can fully exit",
+    "clause": "Economic invariant (solvency): every user can get its value out, in any order: through redeem(balanceOf), or failing that redeem(maxRedeem), leaving at most valueToleranceWei() behind. Set hasWithdrawalLimits() if exits are legitimately restricted."
+  },
+  "E04": {
+    "group": "Economic invariants",
+    "level": "INVARIANT",
+    "severity": "High",
+    "title": "Exit order does not matter (no bank-run disadvantage)",
+    "clause": "Economic invariant: in a full exit, each user receives at least the previewRedeem it had before anyone exited (minus valueToleranceWei()). Late exiters must not be left short."
+  },
+  "E05": {
+    "group": "Economic invariants",
+    "level": "INVARIANT",
+    "severity": "Medium",
+    "title": "Share price only drops on a loss",
+    "clause": "Economic invariant: convertToAssets per share never decreases through deposits, exits, transfers, yield or time (vault-favouring rounding only raises it). Set hasFees() for vaults with fees that dilute holders."
+  },
+  "E06": {
+    "group": "Economic invariants",
+    "level": "INVARIANT",
+    "severity": "Medium",
+    "title": "deposit/mint never decrease totalAssets; withdraw/redeem never increase it",
+    "clause": "Economic invariant: accounting moves in the direction of the action."
+  },
+  "E07": {
+    "group": "Economic invariants",
+    "level": "INVARIANT",
+    "severity": "High",
+    "title": "No free shares or assets",
+    "clause": "Economic invariant: mint of nonzero shares must pull assets; withdraw of nonzero assets must burn shares (rounding must favour the vault)."
+  },
+  "E08": {
+    "group": "Economic invariants",
+    "level": "INVARIANT",
+    "severity": "Medium",
+    "title": "totalSupply moves exactly by the shares an action reports",
+    "clause": "Economic invariant: no hidden mints/burns during deposits, exits, transfers, yield or time. Set hasFees() if fee shares are minted to a treasury."
+  },
+  "E09": {
+    "group": "Economic invariants",
+    "level": "INVARIANT",
+    "severity": "Low",
+    "title": "redeem(balanceOf) works on a full exit",
+    "clause": "On a full exit, redeem(balanceOf(owner)) reverts but redeem(maxRedeem(owner)) succeeds and leaves dust worth <= valueToleranceWei(). No value is lost beyond dust, but integrations that 'withdraw all' with redeem(balanceOf) revert. Typical cause: maxRedeem capped by liquidity converted with the virtual asset (+1), which lands just below the last holder's balance after a loss."
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "accrueFee_withYield": "89961",
+  "allocate": "164128",
+  "deallocate": "123504",
+  "deposit_existingUser_noYield": "91388",
+  "deposit_newUser_withYield": "137228",
+  "mint_newUser_withYield": "138466",
+  "redeem_fromIdle": "127183",
+  "redeem_pullsFromStrategy": "143953",
+  "redeem_smallHolder_fullExit": "93667",
+  "view_maxRedeem": "47005",
+  "view_maxRedeem_smallHolder": "44938",
+  "view_maxWithdraw": "47093",
+  "view_maxWithdraw_smallHolder": "45026",
+  "view_previewDeposit": "34146",
+  "view_totalAssets": "24319",
+  "withdraw_fromIdle": "127155",
+  "withdraw_pullsFromStrategy": "143925",
+  "withdraw_smallHolder_fromIdle": "98415"
+}

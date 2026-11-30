@@ -11,6 +11,7 @@ remappings = [
     "@openzeppelin/contracts/=lib/openzeppelin-contracts/contracts/",
     "erc4626-tests/=lib/erc4626-tests/",
     "forge-std/=lib/forge-std/src/",
+    "erc4626-audit-kit/=lib/erc4626-audit-kit/src/",
 ]
 
 [fuzz]

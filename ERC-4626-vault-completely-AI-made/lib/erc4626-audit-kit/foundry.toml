@@ -1,0 +1,24 @@
+[profile.default]
+src = "src"
+out = "out"
+libs = ["lib"]
+test = "test"
+
+[fuzz]
+runs = 512
+
+[lint]
+lint_on_build = false
+
+# Fork mode: `FOUNDRY_PROFILE=fork forge test` (driven by report/audit4626.py --fork)
+[profile.fork]
+test = "fork"
+
+[profile.fork.fuzz]
+runs = 128
+
+[invariant]
+runs = 32
+depth = 32
+fail_on_revert = false
+show_metrics = true

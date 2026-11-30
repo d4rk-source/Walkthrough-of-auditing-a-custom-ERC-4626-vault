@@ -1,0 +1,47 @@
+$ forge test --json -vv --match-contract Audit4626  (cwd=/home/d4rk/my_folder/my_github/Walkthrough-of-auditing-a-custom-ERC-4626-vault/ERC-4626-vault-completely-AI-made)
+
+ERC4626 compliance report — Audit4626_Tidewater [phase 1: fuzz from seeded state]
+──────────────────────────────────────────────────────────────────────────────
+──────────────────────────────────────────────────────────────────────────────
+PASS 47/47   FAIL 0   SKIP 0   SETUP 0
+Severities are hints. Confirm impact against how this vault is integrated.
+
+ERC4626 compliance report — Audit4626_Tidewater [phases 2-3: stateful, after random histories]
+──────────────────────────────────────────────────────────────────────────────
+FAIL  [Low?]         [E09] redeem(balanceOf) works on a full exit
+      Invariant: On a full exit, redeem(balanceOf(owner)) reverts but redeem(maxRedeem(owner)) succeeds and leaves dust worth <= valueToleranceWei(). No value is lost beyond dust, but integrations that 'withdraw all' with redeem(balanceOf) revert. Typical cause: maxRedeem capped by liquidity converted with the virtual asset (+1), which lands just below the last holder's balance after a loss.
+      reason : redeem(balanceOf) reverts on a full exit; only redeem(maxRedeem) works, leaving dust
+      trace  : (1 handler calls, shrunk; probe inputs last)
+               loss -240 assets
+               exit #4 seeder redeems shares: 1000000000000000000000
+               shares left after redeem(maxRedeem): 240001
+               value of the shares left behind: 0
+
+SKIP  [E05] Share price only drops on a loss — disabled by hasFees()
+SKIP  [E08] totalSupply moves exactly by the shares an action reports — disabled by hasFees()
+──────────────────────────────────────────────────────────────────────────────
+PASS 46/47   FAIL 1   SKIP 2   SETUP 0
+Severities are hints. Confirm impact against how this vault is integrated.
+
+ERC4626 compliance report — Audit4626_TidewaterNoFee [phase 1: fuzz from seeded state]
+──────────────────────────────────────────────────────────────────────────────
+──────────────────────────────────────────────────────────────────────────────
+PASS 47/47   FAIL 0   SKIP 0   SETUP 0
+Severities are hints. Confirm impact against how this vault is integrated.
+
+ERC4626 compliance report — Audit4626_TidewaterNoFee [phases 2-3: stateful, after random histories]
+──────────────────────────────────────────────────────────────────────────────
+FAIL  [Low?]         [E09] redeem(balanceOf) works on a full exit
+      Invariant: On a full exit, redeem(balanceOf(owner)) reverts but redeem(maxRedeem(owner)) succeeds and leaves dust worth <= valueToleranceWei(). No value is lost beyond dust, but integrations that 'withdraw all' with redeem(balanceOf) revert. Typical cause: maxRedeem capped by liquidity converted with the virtual asset (+1), which lands just below the last holder's balance after a loss.
+      reason : redeem(balanceOf) reverts on a full exit; only redeem(maxRedeem) works, leaving dust
+      trace  : (1 handler calls, shrunk; probe inputs last)
+               loss -221208911 assets
+               exit #3 seeder redeems shares: 1000000000000000000000
+               shares left after redeem(maxRedeem): 284041399344
+               value of the shares left behind: 0
+
+──────────────────────────────────────────────────────────────────────────────
+PASS 48/49   FAIL 1   SKIP 0   SETUP 0
+Severities are hints. Confirm impact against how this vault is integrated.
+
+Markdown report written to erc4626-report.md

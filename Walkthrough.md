@@ -56,3 +56,35 @@ which got me![alt text](pictures/second_flowchart.png)
 back in the day i used to also ask for the ai to make security considerations on this canvas, but that always went poorly. it would focus too hard on the security and make the flowchart either incorectly or extremly unreadable with all the security considerations.
 
 after reading through the flowchart for a bit, i think im ready to get going with some actuall security work.
+
+2. now i do automated testing. that would be: static analysis, dynamic analysis, invariant testing, erc-4626 compliance testing. a few runs of directed AI auditing at gas optimisations & more common exploits (AI is great at pattern matching).
+
+firstly, slither ![alt text](pictures/slither_analysis.png)
+false positives
+
+mythril ![alt text](pictures/mythril_analysis.png)
+all false positives too (there were 8 caught "vulns" by mythril in the strategy contract)
+
+I did a complience and general invariant test with my erc4626-audit-kit tool you can find on my github (just keep in mind the warning, at time of writing the published demo is not even tested properly, its a work in progress). you can check the results in this file - ERC-4626-vault-completely-AI-made/erc4626-report.md
+
+my tool found a dust issue, ill keep it in mind for later.
+
+I asked claude (Opus 5.5 with medium effort) to "do a gas optimisation run on src/TidewaterVault.sol and src/strategies/LendingPoolStrategy.sol. find gas optimisations that meaningfully improve gas costs (not next to nothing) while also preserving security and readibility (so if a gas optimisation makes the code less secure or borderline unreadable its not good). for each gas optimisation i want you to run foundry gas checker (ofc run a base line before hand) to verify if the given change is worth it or not. once you make a list of worthy gas optimisations write them all down in a gas_optimisations.md file with clearly written entries as to where each gas optimisation is, how it should look vs how it looks, and the stats on how much it improves gas costs."
+
+![alt text](pictures/claude_gas_optimisations.png)
+
+lets assume Tidewater finance target chain supports EIP-1153, so then finding 1✅
+finding 2 - fair enough, packing two smaller size variables into one, good, good.✅
+finding 3 - minimal, id argue the numbers for saved gas could be lower, but the gas optimisation would work in general, so ✅
+finding 4 - "The common case for ordinary users" depends on how much the vault keeps idle. If the allocator sends nearly everything to the strategy, the shortcut rarely hits. my gut doesn't like it, it provides extra security considerations for critical functions. not worth it.❌
+finding 5 - it shouldn't save that much, there has to be something a bit off here... welp it wasn't. my gut was wrong this time and this finding checks out. a few security/compatability considerations like a few tokens, such as UNI and COMP, revert on approvals above `uint96`. but for this case that is fine imo✅
+
+as a last automated test im letting claude just do an audit with - "run a smart contract audit on src/Tidewater.sol. focus on exploitability paterns, that are reachable with a non priveledged account. attacks involving priveldged accounts (such as owner) are not accepted, it is assumed they are always acting in the protocols interests. run for as long as you need, do not stop until you got some amount of findings. for each finding you think is valid, i want you to make a test for it, veryfing it. make sure the test is as realistic as possible, and that the POC actually proves the exploits existance.". maybe it spots something, likely not. in the past i have found a valid medium issue with just this prompt (roughly). though since then it doesn't provide any useful results, its a cheap test either way, sometimes i get some interesting security considerations from the false positives.
+
+after asking it to double check its results, it gave lower severities for the same vulns, lets check them out.
+
+F1 - checks out. its certantly low at best. maybe even an informational. very easily bypassable DOS attack by batching deallocate and setStrategy. ✅
+
+F2 - real good, I think medium is a bit high. for this to work as written requires some insane luck/prerequisites. definetly lower tier, but still, real vector ✅
+
+F3 - barely informational worthy✅
