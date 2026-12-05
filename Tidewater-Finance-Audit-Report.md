@@ -682,6 +682,7 @@ Tokens with 96-bit allowances, such as UNI and COMP, special-case `type(uint256)
 | `TidewaterVault` | | No issues detected. |
 | SWC-107 External Call To User-Supplied Address (×4) | `LendingPoolStrategy.withdraw`/`deposit` → `pool`, `asset` | False positive: `pool` and `asset` are immutables set by the deployer, and the functions are `onlyVault`. Mythril treats constructor arguments as user-controlled. |
 | SWC-113 Multiple Calls in a Single Transaction (×2) | `LendingPoolStrategy.maxWithdraw`, `deposit` | False positive: these are calls to trusted, immutable contracts. One of them failing is covered by [L-04](#l-04-max-functions-revert-when-strategytotalassets-reverts) and [I-02](#i-02-no-way-to-detach-a-strategy-whose-totalassets-reverts-which-freezes-all-funds-including-idle). |
+| SWC-101 Integer Arithmetic Bugs (×3, count varies between runs) | `LendingPoolStrategy.maxWithdraw` (`pool.availableLiquidity` call, compiler-generated ABI decoding) | False positive: `maxWithdraw` only returns `Math.min` of two view calls and does no arithmetic of its own. Mythril flags the handling of the call's return data and the compiler's ABI decoder, and Solidity 0.8 arithmetic is checked anyway. |
 
 ### Appendix C: Test Suite Results
 
