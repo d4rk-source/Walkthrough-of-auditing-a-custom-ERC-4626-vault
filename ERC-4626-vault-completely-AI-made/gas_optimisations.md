@@ -91,7 +91,7 @@ contract TidewaterVault is ERC20, IERC4626, Ownable2Step, Pausable, ReentrancyGu
 
 ## 2. Pack `strategy` and `performanceFee` into a single storage slot
 
-**Where:** `src/TidewaterVault.sol:60` (`strategy`), `:72` (`performanceFee`), `:156` (constructor), `:397` (`setPerformanceFee`)
+**Where:** `src/TidewaterVault.sol:66` (`strategy`), `:78` (`performanceFee`), `:180` (constructor), `:502` (`setPerformanceFee`)
 
 **Why:** Every fee accrual reads `strategy` (inside `totalAssets()`) and `performanceFee` (inside `_accruedFeeShares()`). That covers every deposit, mint, withdraw, redeem, allocate, deallocate and every preview, convert or max view. Today they occupy two slots, so each call pays two cold `SLOAD`s (2 × 2,100). `performanceFee` can never exceed `MAX_PERFORMANCE_FEE = 2_000`, so it fits in a `uint16` that packs next to the 20-byte `strategy` address.
 
@@ -144,7 +144,7 @@ performanceFee = uint16(newFee);          // safe: <= MAX_PERFORMANCE_FEE checke
 
 ## 3. Cache `10 ** _decimalsOffset` as an immutable
 
-**Where:** `src/TidewaterVault.sol:53` (immutables), `:153` (constructor), `:500` (`_accruedFeeShares`), `:571` and `:580` (`_convertTo*WithTotals`)
+**Where:** `src/TidewaterVault.sol:59` (immutables), `:177` (constructor), `:629` (`_accruedFeeShares`), `:721` and `:736` (`_convertTo*WithTotals`)
 
 **Why:** `_decimalsOffset` is an immutable, but `10 ** _decimalsOffset` still runs as a checked exponentiation every time it is used. That happens in every share/asset conversion: two to four times per user action, and once or twice per view. The result never changes, so it can be computed once in the constructor.
 
@@ -193,7 +193,7 @@ return shares.mulDiv(newTotalAssets + 1, newTotalSupply + _virtualShares, roundi
 
 ## 4. Skip the strategy liquidity query when idle funds already cover the owner
 
-**Where:** `src/TidewaterVault.sol:528–559` (`_maxWithdraw`, `_maxRedeem`, `_availableLiquidity`)
+**Where:** `src/TidewaterVault.sol:668–707` (`_maxWithdraw`, `_maxRedeem`, `_availableLiquidity`)
 
 **Why:** `withdraw` and `redeem` (and the `maxWithdraw` and `maxRedeem` views) always compute `min(ownerPosition, idle + strategy.maxWithdraw())`. `strategy.maxWithdraw()` is a chain of external calls: vault → strategy → `pool.balanceOf` plus `pool.availableLiquidity` → `token.balanceOf`. When the vault's idle balance alone covers the owner's whole position, which is the common case for ordinary users, the `min` is already settled and the strategy call cannot change it, because strategy liquidity is never negative.
 
@@ -340,16 +340,16 @@ The one-time deployment cost goes up by the cost of the single `approve`.
 ## Considered and rejected
 
 ### ❌ Max approval from the vault to the strategy (set in `setStrategy`)
-**Where:** `src/TidewaterVault.sol:337` (`allocate`) and `:384` (`setStrategy`)
+**Where:** `src/TidewaterVault.sol:432` (`allocate`) and `:488` (`setStrategy`)
 **Measured:** `allocate` 164,128 → 145,173 (**−18,955**)
 **Why rejected:** The vault holds **user funds** as idle balance, and the strategy can be replaced. A standing unlimited allowance would let a faulty or compromised strategy pull every idle asset at any moment, not just during a keeper-initiated `allocate`. Today's exact-amount approval limits the strategy to what the keeper chose to allocate. The saving is large, but it is a real security regression. (Optimisation #5 is acceptable only because its spender, the pool, is immutable and the approving contract, the strategy, holds no idle funds.)
 
 ### ❌ Emit `FeeAccrued` only when `feeShares != 0`
-**Where:** `src/TidewaterVault.sol:478–481` (`_accrueFee`)
+**Where:** `src/TidewaterVault.sol:598–601` (`_accrueFee`)
 **Measured:** −1,325 on calls with no accrued yield, such as a second deposit in the same block. 0 when a fee is minted.
 **Why rejected:** The event also publishes the new `lastTotalAssets` checkpoint on every interaction, and indexers or monitoring may depend on that. The saving is real, but it changes the contract's observable behaviour. Reconsider it only if no off-chain consumer relies on the per-interaction event.
 
 ### ❌ Remove the second `lastTotalAssets` write in `_deposit`
-**Where:** `src/TidewaterVault.sol:436`. Pass `newTotalAssets` into `_deposit` and write `lastTotalAssets = newTotalAssets + assets` instead of `+=` after `_accrueFee` has already written the slot.
+**Where:** `src/TidewaterVault.sol:549`. Pass `newTotalAssets` into `_deposit` and write `lastTotalAssets = newTotalAssets + assets` instead of `+=` after `_accrueFee` has already written the slot.
 **Measured:** **−117** on deposit and mint.
 **Why rejected:** The slot is already warm and dirty, so the second read and write is cheap. The saving is negligible and adds an extra parameter to `_deposit`.

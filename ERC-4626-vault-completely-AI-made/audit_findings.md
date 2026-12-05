@@ -19,7 +19,7 @@ full exit after a loss.
 
 ## F-01: Anyone can block strategy migration and detachment with a few wei
 
-**Location:** `TidewaterVault.sol:376`
+**Location:** `TidewaterVault.sol:476`
 
 ```solidity
 if (address(oldStrategy) != address(0) && oldStrategy.totalAssets() != 0) revert StrategyNotEmpty();
@@ -61,7 +61,7 @@ liquidity is below the strategy's balance.
 
 ## F-02: With an 18-decimal asset, the inflation attack works again and zero-share deposits are accepted
 
-**Location:** `TidewaterVault.sol:153` (offset), `:266-274` (`deposit` has no `shares != 0` check)
+**Location:** `TidewaterVault.sol:177` (offset), `:331-348` (`deposit` has no `shares != 0` check)
 
 ```solidity
 _decimalsOffset = underlyingDecimals < 18 ? 18 - underlyingDecimals : 0;
@@ -94,7 +94,7 @@ deposit at deployment also works.
 
 ## F-03 (informational): `accrueFee()` poking truncates the performance fee to 0
 
-**Location:** `TidewaterVault.sol:495` and `:479`
+**Location:** `TidewaterVault.sol:619` and `:599`
 
 `feeAssets = (newTotalAssets - last) * fee / BPS` rounds down, but `lastTotalAssets` advances anyway. At a 10% fee, any
 accrual with less than 10 wei of yield charges nothing, and that yield is never charged later. `accrueFee()` is

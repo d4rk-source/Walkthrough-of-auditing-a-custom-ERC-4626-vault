@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE language>
+<!-- Minimal Solidity syntax definition (KDE format) for pandoc's highlighter.
+     Keywords are regular expressions: pandoc 3.11 does not resolve <list> keywords in external definitions. -->
+<language name="Solidity" version="1" kateversion="5.0" section="Sources" extensions="*.sol" mimetype="text/x-solidity" license="MIT">
+  <highlighting>
+    <contexts>
+      <context attribute="Normal Text" lineEndContext="#stay" name="Normal">
+        <DetectSpaces/>
+        <RegExpr attribute="Keyword" context="#stay" String="\b(?:constructor|interface|unchecked|immutable|solidity|contract|abstract|function|modifier|continue|internal|external|override|constant|calldata|library|returns|require|private|payable|virtual|storage|indexed|pragma|import|struct|return|revert|assert|delete|public|memory|event|error|while|break|catch|using|false|super|from|enum|else|emit|view|pure|true|type|this|for|new|try|as|is|if|do)\b"/>
+        <RegExpr attribute="Data Type" context="#stay" String="\b(?:address|bytes32|uint128|uint256|mapping|string|bytes4|uint16|uint32|uint64|uint96|int256|bytes|uint8|bool|uint|int)\b"/>
+        <Detect2Chars attribute="Comment" context="LineComment" char="/" char1="/"/>
+        <Detect2Chars attribute="Comment" context="BlockComment" char="/" char1="*"/>
+        <DetectChar attribute="String" context="String" char="&quot;"/>
+        <HlCHex attribute="Number" context="#stay"/>
+        <Int attribute="Number" context="#stay"/>
+        <RegExpr attribute="Function" context="#stay" String="[A-Za-z_][A-Za-z0-9_]*(?=\()"/>
+        <DetectIdentifier/>
+      </context>
+      <context attribute="Comment" lineEndContext="#pop" name="LineComment"/>
+      <context attribute="Comment" lineEndContext="#stay" name="BlockComment">
+        <Detect2Chars attribute="Comment" context="#pop" char="*" char1="/"/>
+      </context>
+      <context attribute="String" lineEndContext="#pop" name="String">
+        <DetectChar attribute="String" context="#pop" char="&quot;"/>
+      </context>
+    </contexts>
+    <itemDatas>
+      <itemData name="Normal Text" defStyleNum="dsNormal"/>
+      <itemData name="Keyword" defStyleNum="dsKeyword"/>
+      <itemData name="Data Type" defStyleNum="dsDataType"/>
+      <itemData name="Comment" defStyleNum="dsComment"/>
+      <itemData name="String" defStyleNum="dsString"/>
+      <itemData name="Number" defStyleNum="dsDecVal"/>
+      <itemData name="Function" defStyleNum="dsFunction"/>
+    </itemDatas>
+  </highlighting>
+  <general>
+    <keywords casesensitive="1"/>
+  </general>
+</language>

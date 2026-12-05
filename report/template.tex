@@ -1,0 +1,216 @@
+% Pandoc LaTeX template for the Tidewater Finance audit report. Compile with XeLaTeX.
+\documentclass[10pt,a4paper]{article}
+
+% ------------------------------------------------------------------ fonts
+\usepackage{fontspec}
+\setmainfont{Liberation Sans}[Scale=0.96]
+% No programming ligatures: code must show != and >= exactly as written.
+\setmonofont{JetBrains Mono}[Scale=0.82, RawFeature={-calt;-liga}]
+\newfontfamily\fallbacksans{DejaVu Sans}[Scale=0.9]
+\usepackage{newunicodechar}
+% Glyphs missing from the main fonts are taken from DejaVu Sans.
+\newunicodechar{⁰}{{\fallbacksans ⁰}}
+\usepackage[final]{microtype}
+
+% ------------------------------------------------------------------ layout & colour
+\usepackage[a4paper, top=24mm, bottom=22mm, left=19mm, right=19mm, headsep=8mm, footskip=12mm]{geometry}
+\usepackage[table]{xcolor}
+\definecolor{navy}{HTML}{0B1F3A}
+\definecolor{navy2}{HTML}{13325C}
+\definecolor{deepsea}{HTML}{0D4D6B}
+\definecolor{teal}{HTML}{0F9D8F}
+\definecolor{tealdark}{HTML}{0B766C}
+\definecolor{ink}{HTML}{1E293B}
+\definecolor{muted}{HTML}{64748B}
+\definecolor{rulegray}{HTML}{D9E1EA}
+\definecolor{tint}{HTML}{F1F5F9}
+\definecolor{zebra}{HTML}{F8FAFC}
+\definecolor{codebg}{HTML}{F6F8FA}
+\definecolor{codeframe}{HTML}{E1E7EE}
+\definecolor{codeink}{HTML}{0F2A4A}
+\definecolor{sevcritical}{HTML}{7F1D1D}
+\definecolor{sevhigh}{HTML}{DC2626}
+\definecolor{sevmedium}{HTML}{EA580C}
+\definecolor{sevlow}{HTML}{B7791F}
+\definecolor{sevinfo}{HTML}{2563EB}
+\definecolor{sevgas}{HTML}{059669}
+\definecolor{statusgray}{HTML}{E2E8F0}
+\definecolor{ratestrong}{HTML}{15803D}
+\definecolor{ratesatisfactory}{HTML}{4D7C0F}
+\definecolor{ratemoderate}{HTML}{B7791F}
+\definecolor{rateweak}{HTML}{B91C1C}
+\color{ink}
+
+\usepackage{tikz}
+\usetikzlibrary{calc}
+\usepackage[most]{tcolorbox}
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\usepackage{titlesec}
+\usepackage{tocloft}
+\usepackage{enumitem}
+\usepackage{needspace}
+\usepackage{fvextra}
+\usepackage{tabularray}
+\usepackage[skip=2.4mm plus 1pt]{parskip}
+\usepackage{hyperref}
+\usepackage{bookmark}
+\hypersetup{
+  colorlinks=true, linkcolor=tealdark, urlcolor=tealdark, citecolor=tealdark,
+  pdftitle={$header-left$}, pdfauthor={$prepared-by$}, pdfsubject={Smart contract security review},
+  bookmarksnumbered=false, bookmarksopen=true, bookmarksopenlevel=1
+}
+\setcounter{secnumdepth}{-2}
+\setcounter{tocdepth}{3}
+\linespread{1.12}
+\setlist{itemsep=0.6mm, topsep=0.8mm, parsep=0pt, leftmargin=5.5mm}
+\providecommand{\tightlist}{\setlength{\itemsep}{0.6mm}\setlength{\parskip}{0pt}}
+\sloppy
+
+% ------------------------------------------------------------------ header & footer
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyhead[L]{\scriptsize\color{muted}$header-left$}
+\fancyhead[R]{\scriptsize\color{muted}$header-right$}
+\fancyfoot[L]{\scriptsize\color{muted}Prepared by $prepared-by$}
+\fancyfoot[R]{\scriptsize\color{muted}Page \thepage\ of \pageref*{LastPage}}
+\fancypagestyle{plain}{\fancyhf{}\fancyhead[L]{\scriptsize\color{muted}$header-left$}\fancyhead[R]{\scriptsize\color{muted}$header-right$}\fancyfoot[L]{\scriptsize\color{muted}Prepared by $prepared-by$}\fancyfoot[R]{\scriptsize\color{muted}Page \thepage\ of \pageref*{LastPage}}}
+
+% ------------------------------------------------------------------ headings
+\newcommand{\headingrule}{\par\vspace{-1.6mm}\noindent\begin{tikzpicture}
+  \fill[rulegray] (0,0) rectangle (\linewidth,0.35mm);
+  \fill[teal] (0,0) rectangle (24mm,0.7mm);
+\end{tikzpicture}}
+\titleformat{\section}{\fontsize{17}{21}\selectfont\bfseries\color{navy}}{}{0pt}{}[\headingrule]
+\titlespacing*{\section}{0pt}{8mm}{4mm}
+\titleformat{\subsection}{\fontsize{12.5}{16}\selectfont\bfseries\color{navy2}}{}{0pt}{}
+\titlespacing*{\subsection}{0pt}{6mm}{2mm}
+\titleformat{\subsubsection}{\normalsize\bfseries\color{navy}}{}{0pt}{}
+\titlespacing*{\subsubsection}{0pt}{4mm}{1.5mm}
+
+% ------------------------------------------------------------------ table of contents
+\renewcommand{\cfttoctitlefont}{\fontsize{17}{21}\selectfont\bfseries\color{navy}}
+\renewcommand{\cftaftertoctitle}{\headingrule}
+\renewcommand{\cftsecfont}{\bfseries\color{navy}}
+\renewcommand{\cftsecpagefont}{\bfseries\color{navy}}
+\renewcommand{\cftsecleader}{\cftdotfill{\cftdotsep}}
+\setlength{\cftbeforesecskip}{2.6mm}
+\setlength{\cftsecindent}{0mm}
+\setlength{\cftsubsecindent}{6mm}
+\setlength{\cftsubsubsecindent}{12mm}
+\setlength{\cftsecnumwidth}{0mm}
+\setlength{\cftsubsecnumwidth}{0mm}
+\setlength{\cftsubsubsecnumwidth}{0mm}
+\renewcommand{\cftsubsecfont}{\small}
+\renewcommand{\cftsubsecpagefont}{\small\color{muted}}
+\renewcommand{\cftsubsubsecfont}{\footnotesize}
+\renewcommand{\cftsubsubsecpagefont}{\footnotesize\color{muted}}
+\setlength{\cftbeforesubsecskip}{0.6mm}
+\setlength{\cftbeforesubsubsecskip}{0.2mm}
+\newcommand{\tocid}[1]{\makebox[11mm][l]{\bfseries #1}}
+
+% ------------------------------------------------------------------ badges & findings
+\newcommand{\pill}[2]{\tikz[baseline=(p.base)]\node[fill=#1, text=white, rounded corners=1.6mm,
+  inner xsep=1.8mm, inner ysep=0.55mm, font=\scriptsize\bfseries](p){\strut #2};}
+\newcommand{\statuspill}[1]{\tikz[baseline=(p.base)]\node[fill=statusgray, text=ink, rounded corners=1.6mm,
+  inner xsep=1.8mm, inner ysep=0.55mm, font=\scriptsize\bfseries](p){\strut #1};}
+\newcommand{\metakey}[1]{{\color{muted}\fontsize{6.6}{8}\selectfont\MakeUppercase{#1}}\hspace{1.6mm}}
+
+% #1 colour, #2 id, #3 title, #4 label, #5 plain-text title (PDF bookmark)
+\newcommand{\finding}[5]{%
+  \Needspace{45mm}%
+  \begin{tcolorbox}[enhanced, colback=tint, colframe=tint, arc=0pt, boxrule=0pt,
+      borderline west={1.2mm}{0pt}{#1}, left=4.5mm, right=3mm, top=2.2mm, bottom=2.2mm,
+      before skip=7mm, after skip=0pt]
+    \phantomsection\label{#4}%
+    \addcontentsline{toc}{subsubsection}{\texorpdfstring{\protect\tocid{#2}#3}{#2 #5}}%
+    {\large\bfseries\color{navy}{\color{muted}#2}\hspace{2.2mm}#3}
+  \end{tcolorbox}\nopagebreak}
+
+% #1 key, #2 badge, #3 status, #4 location (may be empty)
+\newcommand{\findingmeta}[4]{%
+  \begin{tcolorbox}[enhanced, colback=white, colframe=rulegray, arc=0pt, boxrule=0.4pt, toprule=0pt,
+      left=4.5mm, right=3mm, top=1.8mm, bottom=1.8mm, before skip=0pt, after skip=3.5mm]
+    \footnotesize\linespread{1.25}\selectfont
+    \metakey{#1}#2\hspace{7mm}\metakey{Status}\statuspill{#3}%
+    \if\relax\detokenize{#4}\relax\else\par\vspace{1mm}\metakey{Location}#4\fi
+  \end{tcolorbox}}
+
+% ------------------------------------------------------------------ tables
+\NewTblrTheme{report}{
+  \DefTblrTemplate{caption}{default}{}
+  \DefTblrTemplate{conthead}{default}{}
+  \DefTblrTemplate{contfoot}{default}{}
+  \DefTblrTemplate{capcont}{default}{}
+}
+
+% ------------------------------------------------------------------ code
+\DeclareRobustCommand{\texttt}[1]{{\ttfamily\color{codeink}#1}}
+$if(highlighting-macros)$
+$highlighting-macros$
+$endif$
+\DefineVerbatimEnvironment{Highlighting}{Verbatim}{commandchars=\\\{\},breaklines,breakanywhere,fontsize=\footnotesize}
+\renewenvironment{Shaded}{\begin{tcolorbox}[breakable, enhanced, colback=codebg, colframe=codeframe,
+    boxrule=0.4pt, arc=1pt, borderline west={0.8mm}{0pt}{navy2}, left=3.5mm, right=2.5mm, top=1mm, bottom=1mm,
+    before skip=1mm, after skip=3mm]}{\end{tcolorbox}}
+\renewcommand{\KeywordTok}[1]{\textcolor[HTML]{CF222E}{#1}}
+\renewcommand{\DataTypeTok}[1]{\textcolor[HTML]{0550AE}{#1}}
+\renewcommand{\FunctionTok}[1]{\textcolor[HTML]{8250DF}{#1}}
+\renewcommand{\CommentTok}[1]{\textcolor[HTML]{6E7781}{\textit{#1}}}
+\renewcommand{\StringTok}[1]{\textcolor[HTML]{0A3069}{#1}}
+\renewcommand{\DecValTok}[1]{\textcolor[HTML]{0550AE}{#1}}
+\renewcommand{\BaseNTok}[1]{\textcolor[HTML]{0550AE}{#1}}
+\renewcommand{\VariableTok}[1]{\textcolor[HTML]{116329}{#1}}
+\renewcommand{\NormalTok}[1]{#1}
+\renewcommand{\OperatorTok}[1]{#1}
+
+\begin{document}
+
+% ------------------------------------------------------------------ cover
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture, overlay]
+  \shade[top color=navy, bottom color=deepsea, middle color=navy2]
+    (current page.north west) rectangle (current page.south east);
+  \coordinate (sw) at (current page.south west);
+  \coordinate (se) at (current page.south east);
+  \fill[teal, opacity=0.18] ($$(sw)+(0,62mm)$$) .. controls ($$(sw)+(45mm,78mm)$$) and ($$(sw)+(80mm,44mm)$$) .. ($$(sw)+(118mm,58mm)$$)
+     .. controls ($$(sw)+(155mm,71mm)$$) and ($$(sw)+(185mm,52mm)$$) .. ($$(se)+(0,60mm)$$) -- (se) -- (sw) -- cycle;
+  \fill[teal, opacity=0.28] ($$(sw)+(0,42mm)$$) .. controls ($$(sw)+(50mm,56mm)$$) and ($$(sw)+(88mm,28mm)$$) .. ($$(sw)+(128mm,40mm)$$)
+     .. controls ($$(sw)+(165mm,52mm)$$) and ($$(sw)+(190mm,36mm)$$) .. ($$(se)+(0,42mm)$$) -- (se) -- (sw) -- cycle;
+  \fill[tealdark, opacity=0.6] ($$(sw)+(0,22mm)$$) .. controls ($$(sw)+(55mm,33mm)$$) and ($$(sw)+(95mm,12mm)$$) .. ($$(sw)+(140mm,22mm)$$)
+     .. controls ($$(sw)+(172mm,30mm)$$) and ($$(sw)+(195mm,18mm)$$) .. ($$(se)+(0,23mm)$$) -- (se) -- (sw) -- cycle;
+
+  \node[anchor=north west, inner sep=0pt, text width=166mm, align=left] at ($$(current page.north west)+(22mm,-28mm)$$) {%
+    \DeclareRobustCommand{\texttt}[1]{{\ttfamily\color[HTML]{8FD9CF}#1}}%
+    {\color{teal}\rule[0.6mm]{8mm}{0.9mm}}\hspace{3mm}{\color[HTML]{8FD9CF}\footnotesize\bfseries\addfontfeature{LetterSpace=25}\spaceskip=0.9em\relax\MakeUppercase{$prepared-by$}}\par
+    \vspace{56mm}
+    {\color[HTML]{B9C7D8}\normalsize\addfontfeature{LetterSpace=8}SMART CONTRACT SECURITY REVIEW}\par
+    \vspace{4mm}
+    {\color{white}\fontsize{40}{44}\selectfont\bfseries\spaceskip=0.3em plus 0.1em\relax $cover-name$}\par
+    \vspace{5mm}
+    {\color[HTML]{CFE3F3}\Large $cover-subtitle$}\par
+    \vspace{10mm}
+    {\color{teal}\rule{17mm}{1mm}}\par
+    \vspace{8mm}
+    \renewcommand{\arraystretch}{1.9}%
+    \begin{tabular}{@{}l@{\hspace{10mm}}l@{}}
+$for(cover-meta)$
+      {\color[HTML]{8FA6C0}\scriptsize\addfontfeature{LetterSpace=10}\MakeUppercase{$cover-meta.k$}} & {\color{white}$cover-meta.v$} \\
+$endfor$
+    \end{tabular}
+  };
+\end{tikzpicture}
+\end{titlepage}
+
+% ------------------------------------------------------------------ contents
+\begingroup
+\hypersetup{linkcolor=ink}
+\tableofcontents
+\endgroup
+\clearpage
+
+$body$
+
+\end{document}

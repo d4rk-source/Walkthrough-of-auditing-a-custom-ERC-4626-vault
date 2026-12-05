@@ -75,42 +75,54 @@ I asked claude (Opus 5.5 with medium effort) to "do a gas optimisation run on sr
 
 lets assume Tidewater finance target chain supports EIP-1153, so then finding 1✅
 finding 2 - fair enough, packing two smaller size variables into one, good, good.✅
-finding 3 - minimal, id argue the numbers for saved gas could be lower, but the gas optimisation would work in general, so ✅
-finding 4 - "The common case for ordinary users" depends on how much the vault keeps idle. If the allocator sends nearly everything to the strategy, the shortcut rarely hits. my gut doesn't like it, it provides extra security considerations for critical functions. not worth it.❌
-finding 5 - it shouldn't save that much, there has to be something a bit off here... welp it wasn't. my gut was wrong this time and this finding checks out. a few security/compatability considerations like a few tokens, such as UNI and COMP, revert on approvals above `uint96`. but for this case that is fine imo✅
+finding 3 - minimal, i thought the numbers for saved gas would be lower, but they check out (-328 per conversion), so ✅
+finding 4 - "The common case for ordinary users" depends on how much the vault keeps idle. If the allocator sends nearly everything to the strategy, the shortcut rarely hits. the math gives the exact same result so security wise its fine, but on a miss redeem costs +1.1k gas. not worth it.❌
+finding 5 - it shouldn't save that much, there has to be something a bit off here... welp it wasn't. my gut was wrong this time and this finding checks out. the UNI and COMP caveat it gave (revert on approvals above `uint96`) doesn't apply here, they special case `type(uint256).max`. also the mock token never spends an infinite allowance while real USDC does, so on USDC its more like -16.4k, still worth it✅
 
 as a last automated test im letting claude just do an audit with - "run a smart contract audit on src/Tidewater.sol. focus on exploitability paterns, that are reachable with a non priveledged account. attacks involving priveldged accounts (such as owner) are not accepted, it is assumed they are always acting in the protocols interests. run for as long as you need, do not stop until you got some amount of findings. for each finding you think is valid, i want you to make a test for it, veryfing it. make sure the test is as realistic as possible, and that the POC actually proves the exploits existance.". maybe it spots something, likely not. in the past i have found a valid medium issue with just this prompt (roughly). though since then it doesn't provide any useful results, its a cheap test either way, sometimes i get some interesting security considerations from the false positives.
 
 after asking it to double check its results, it gave lower severities for the same vulns, lets check them out.
 
-F1 - checks out. its certantly low at best. maybe even an informational. very easily bypassable DOS attack by batching deallocate and setStrategy. ✅
+F1 - checks out. its certantly low at best. maybe even an informational. very easily bypassable DOS attack by batching deallocate and setStrategy (owner has to be a multisig/contract for that). ✅
 
-F2 - real good, I think medium is a bit high. for this to work as written requires some insane luck/prerequisites. definetly lower tier, but still, real vector ✅
+F2 - real good, I think medium is a bit high. for this to work as written it needs an 18 decimal asset and victims that don't check the shares they get back (being the first depositor is easy, the deploy script doesn't seed dead shares). definetly lower tier, but still, real vector ✅
 
 F3 - barely informational worthy✅
 
 3. the bread and butter - manual analysis. i will be looking for high grade exploits with manual analysis. My focus will be on unpriviledged accounts. i will make a rough threat model from the flowchart from before, and using it i will be able to manually check out the code in a more efficient route.
 
-so going one by one on the entry functions, starting with redeem, i saw i can put any owner address, so i started looking what if i put a random address and shares as zeros. the function does not revert, which means one could use it for messing with ofchain indexors/monitors but besides that everything is sound.
+so going one by one on the entry functions, starting with redeem, i saw i can put any owner address, so i started looking what if i put a random address and shares as zeros. the function does not revert, which means one could use it for messing with ofchain indexors/monitors but besides that everything is sound. (same as OZ's ERC4626, informational at most)
+
+while on redeem i came back to the dust issue (E09) from my tool. after a loss the last holder can't redeem(balanceOf), because \_maxRedeem converts liquidity to shares rounding down, so the vault could pay it all but it reverts. redeem(maxRedeem) works but leaves dust shares worth 0. fix - return the full balance in \_maxRedeem when convertToAssets(balance) <= liquidity. low/informational.
 
 withdraw looks good, nothing caught my eye
 
-mint i saw 'uint256 maxShares = maxMint(supply, newTotalAssets); if (shares > maxShares) revert ERC4626ExceededMaxMint(receiver, shares, maxShares);' which got me interested, i went on looking for what exactly controls maxMint to see if one could force the return to be so low it would DOS this mint function. - no everything is fine there. it reverts when the balance amount hits the owner set cap, all good. though it has the DM-03 overflow issue
+mint i saw 'uint256 maxShares = maxMint(supply, newTotalAssets); if (shares > maxShares) revert ERC4626ExceededMaxMint(receiver, shares, maxShares);' which got me interested, i went on looking for what exactly controls maxMint to see if one could force the return to be so low it would DOS this mint function. - it reverts when the balance amount hits the owner set cap, all good. anyone can fill the cap with their own deposit and block others, but thats how every capped vault works, informational at most. though it has the DM-03 overflow issue
 
-deposit is good.
+deposit is good (besides the missing zero shares check from F2).
 
 i quickly checked out if this vault has any custom per user fund tracking system. it doesn't. i wondered if the ability to freely send/approve/sendFrom the shares could mess anything up in the accounting. it cannot.
 
-lastly about accrueFee, it has no args. the only considerration was can it be called at a bad time, but in a read vault with real activity, accrueFee would be getting called all the time.
+lastly about accrueFee, it has no args. the only considerration was can it be called at a bad time, but in a read vault with real activity, accrueFee would be getting called all the time. the only bad time is right after a temporary loss, since there's no high water mark the recovery gets charged the fee, but any user action does the same and its documented.
 
-while looking through the priveledged roles, i see that the owner can steal all funds inside strategies by plugging in a fake strategy he wrote which just sends the money to his account. also he could make a totalAssets() return a safe number so everything looks OK. No timelock, no nothing, just take the money in one transaction.
+while looking through the priveledged roles, i see that the owner can steal all funds (idle too, deallocate -> setStrategy(fake) -> allocate) by plugging in a fake strategy he wrote which just sends the money to his account. also he could make a totalAssets() return a safe number so everything looks OK. No timelock, no nothing, just take the money in one transaction.
 
-same for other priveldged roles, the no timelock sucks. users don't get any heads up on whats happening.
+the other priveldged roles can't steal, keeper only moves funds between the vault and the owner set strategy, guardian can pause (which blocks withdrawals with no time limit) and deallocate. the no timelock on owner functions sucks. users don't get any heads up on whats happening.
+
+also the AI overview warned me about a broken strategy. if strategy.totalAssets() reverts, everything reverts, even withdrawing idle funds, and the owner can't detach it since setStrategy calls the same function. no forced detach path, informational.
 
 while reading the documentation i thought about if this is enforced EXACTLY as written. so i asked claude to "read the readme (their documentation) very precicely. then check what the code does. make sure the code does exactly as written. if not mark that up as a finding and write it here" after it came back to me with a few findings, i told it "recheck yourself, be thourough. and if your findings survive, write this up in a "documentation_missmatch.md"".
 
-after reading it through, i aggree with all three findings here, for the last one i would consider it a low maybe, we'll see.
+after reading it through, i aggree with all three findings here, though two side claims in there are wrong. DM-02 says the attacker loses at least what the victim loses, F2's own test shows the victim loses ~2x. DM-03 says 18 decimal assets aren't affected, they are after a loss. for the last one i would consider it informational, only the owner can trigger it with an absurd cap.
 
 also Supported assets should be explicitly limited to standard non-rebasing, non-fee tokens. 18-decimal assets need a nonzero minimum decimalsOffset or a zero-share check. The USDT fee switch and issuer pause/blocklist are accepted external risks.
 
-modifiers are all present where they are supposed to be. a good thing is that whenNotPaused is NOT placed on functions its not supposed to be on like deallocate and such. no user external function doesn't have nonReentrant modifier in the whole vault, good.
+modifiers are all present where they are supposed to be. a good thing is that whenNotPaused is NOT placed on functions its not supposed to be on like deallocate and such. no user external function doesn't have nonReentrant modifier in the whole vault (besides share transfer/approve, which make no external calls), good.
+
+4. the last step is to verify everything, double check each finding, make sure no false postives are being sent. and making the report out of it.
+
+went through my findings one by one with a fresh head. you can see in the git history that i changed some things in this walkthrough, because i made some mistakes along the way. now that everything is right i can get to writing the report.
+
+I asked claude to make a report with all findings from this walkthrough. you can find it Tidewater-Finance-Audit-Report.pdf
+
+I left all issues open, and they won't get closed since there isn't any person to send this to, and i want to keep the code as is.
