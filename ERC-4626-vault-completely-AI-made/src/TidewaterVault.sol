@@ -30,7 +30,13 @@ import {IStrategy} from "./interfaces/IStrategy.sol";
 ///  - maxDeposit/maxMint honor the deposit cap and pause state. maxWithdraw/maxRedeem honor the owner's
 ///    balance, pause state and the liquidity that can actually be pulled from the strategy right now.
 ///  - Fee-on-transfer and rebasing underlying tokens are NOT supported.
-contract TidewaterVault is ERC20, IERC4626, Ownable2Step, Pausable, ReentrancyGuard {
+contract TidewaterVault is
+    ERC20,
+    IERC4626,
+    Ownable2Step,
+    Pausable,
+    ReentrancyGuard
+{
     using SafeERC20 for IERC20;
     using Math for uint256;
 
@@ -82,7 +88,10 @@ contract TidewaterVault is ERC20, IERC4626, Ownable2Step, Pausable, ReentrancyGu
     //////////////////////////////////////////////////////////////*/
 
     event FeeAccrued(uint256 newTotalAssets, uint256 feeShares);
-    event StrategyUpdated(address indexed oldStrategy, address indexed newStrategy);
+    event StrategyUpdated(
+        address indexed oldStrategy,
+        address indexed newStrategy
+    );
     event KeeperUpdated(address indexed keeper);
     event GuardianUpdated(address indexed guardian);
     event FeeRecipientUpdated(address indexed feeRecipient);
@@ -95,9 +104,17 @@ contract TidewaterVault is ERC20, IERC4626, Ownable2Step, Pausable, ReentrancyGu
                                  ERRORS
     //////////////////////////////////////////////////////////////*/
 
-    error ERC4626ExceededMaxDeposit(address receiver, uint256 assets, uint256 max);
+    error ERC4626ExceededMaxDeposit(
+        address receiver,
+        uint256 assets,
+        uint256 max
+    );
     error ERC4626ExceededMaxMint(address receiver, uint256 shares, uint256 max);
-    error ERC4626ExceededMaxWithdraw(address owner, uint256 assets, uint256 max);
+    error ERC4626ExceededMaxWithdraw(
+        address owner,
+        uint256 assets,
+        uint256 max
+    );
     error ERC4626ExceededMaxRedeem(address owner, uint256 shares, uint256 max);
 
     error Unauthorized();
@@ -114,17 +131,23 @@ contract TidewaterVault is ERC20, IERC4626, Ownable2Step, Pausable, ReentrancyGu
     //////////////////////////////////////////////////////////////*/
 
     modifier onlyKeeper() {
-        if (msg.sender != keeper && msg.sender != owner()) revert Unauthorized();
+        if (msg.sender != keeper && msg.sender != owner())
+            revert Unauthorized();
         _;
     }
 
     modifier onlyGuardian() {
-        if (msg.sender != guardian && msg.sender != owner()) revert Unauthorized();
+        if (msg.sender != guardian && msg.sender != owner())
+            revert Unauthorized();
         _;
     }
 
     modifier onlyKeeperOrGuardian() {
-        if (msg.sender != keeper && msg.sender != guardian && msg.sender != owner()) revert Unauthorized();
+        if (
+            msg.sender != keeper &&
+            msg.sender != guardian &&
+            msg.sender != owner()
+        ) revert Unauthorized();
         _;
     }
 
@@ -143,7 +166,8 @@ contract TidewaterVault is ERC20, IERC4626, Ownable2Step, Pausable, ReentrancyGu
     ) ERC20(name_, symbol_) Ownable(owner_) {
         if (address(asset_) == address(0)) revert ZeroAddress();
         if (performanceFee_ > MAX_PERFORMANCE_FEE) revert FeeTooHigh();
-        if (performanceFee_ != 0 && feeRecipient_ == address(0)) revert FeeRecipientNotSet();
+        if (performanceFee_ != 0 && feeRecipient_ == address(0))
+            revert FeeRecipientNotSet();
 
         (bool success, uint8 assetDecimals) = _tryGetAssetDecimals(asset_);
         uint8 underlyingDecimals = success ? assetDecimals : 18;
@@ -166,7 +190,12 @@ contract TidewaterVault is ERC20, IERC4626, Ownable2Step, Pausable, ReentrancyGu
     //////////////////////////////////////////////////////////////*/
 
     /// @notice Share decimals: underlying decimals + offset (18 for any asset with <= 18 decimals).
-    function decimals() public view override(IERC20Metadata, ERC20) returns (uint8) {
+    function decimals()
+        public
+        view
+        override(IERC20Metadata, ERC20)
+        returns (uint8)
+    {
         return _underlyingDecimals + _decimalsOffset;
     }
 
@@ -190,13 +219,25 @@ contract TidewaterVault is ERC20, IERC4626, Ownable2Step, Pausable, ReentrancyGu
     /// @inheritdoc IERC4626
     function convertToShares(uint256 assets) public view returns (uint256) {
         (uint256 feeShares, uint256 newTotalAssets) = _accruedFeeShares();
-        return _convertToSharesWithTotals(assets, totalSupply() + feeShares, newTotalAssets, Math.Rounding.Floor);
+        return
+            _convertToSharesWithTotals(
+                assets,
+                totalSupply() + feeShares,
+                newTotalAssets,
+                Math.Rounding.Floor
+            );
     }
 
     /// @inheritdoc IERC4626
     function convertToAssets(uint256 shares) public view returns (uint256) {
         (uint256 feeShares, uint256 newTotalAssets) = _accruedFeeShares();
-        return _convertToAssetsWithTotals(shares, totalSupply() + feeShares, newTotalAssets, Math.Rounding.Floor);
+        return
+            _convertToAssetsWithTotals(
+                shares,
+                totalSupply() + feeShares,
+                newTotalAssets,
+                Math.Rounding.Floor
+            );
     }
 
     /*//////////////////////////////////////////////////////////////
@@ -237,25 +278,49 @@ contract TidewaterVault is ERC20, IERC4626, Ownable2Step, Pausable, ReentrancyGu
     /// @inheritdoc IERC4626
     function previewDeposit(uint256 assets) public view returns (uint256) {
         (uint256 feeShares, uint256 newTotalAssets) = _accruedFeeShares();
-        return _convertToSharesWithTotals(assets, totalSupply() + feeShares, newTotalAssets, Math.Rounding.Floor);
+        return
+            _convertToSharesWithTotals(
+                assets,
+                totalSupply() + feeShares,
+                newTotalAssets,
+                Math.Rounding.Floor
+            );
     }
 
     /// @inheritdoc IERC4626
     function previewMint(uint256 shares) public view returns (uint256) {
         (uint256 feeShares, uint256 newTotalAssets) = _accruedFeeShares();
-        return _convertToAssetsWithTotals(shares, totalSupply() + feeShares, newTotalAssets, Math.Rounding.Ceil);
+        return
+            _convertToAssetsWithTotals(
+                shares,
+                totalSupply() + feeShares,
+                newTotalAssets,
+                Math.Rounding.Ceil
+            );
     }
 
     /// @inheritdoc IERC4626
     function previewWithdraw(uint256 assets) public view returns (uint256) {
         (uint256 feeShares, uint256 newTotalAssets) = _accruedFeeShares();
-        return _convertToSharesWithTotals(assets, totalSupply() + feeShares, newTotalAssets, Math.Rounding.Ceil);
+        return
+            _convertToSharesWithTotals(
+                assets,
+                totalSupply() + feeShares,
+                newTotalAssets,
+                Math.Rounding.Ceil
+            );
     }
 
     /// @inheritdoc IERC4626
     function previewRedeem(uint256 shares) public view returns (uint256) {
         (uint256 feeShares, uint256 newTotalAssets) = _accruedFeeShares();
-        return _convertToAssetsWithTotals(shares, totalSupply() + feeShares, newTotalAssets, Math.Rounding.Floor);
+        return
+            _convertToAssetsWithTotals(
+                shares,
+                totalSupply() + feeShares,
+                newTotalAssets,
+                Math.Rounding.Floor
+            );
     }
 
     /*//////////////////////////////////////////////////////////////
@@ -263,59 +328,87 @@ contract TidewaterVault is ERC20, IERC4626, Ownable2Step, Pausable, ReentrancyGu
     //////////////////////////////////////////////////////////////*/
 
     /// @inheritdoc IERC4626
-    function deposit(uint256 assets, address receiver) external nonReentrant whenNotPaused returns (uint256 shares) {
+    function deposit(
+        uint256 assets,
+        address receiver
+    ) external nonReentrant whenNotPaused returns (uint256 shares) {
         uint256 newTotalAssets = _accrueFee();
 
         uint256 maxAssets = _remainingCap(newTotalAssets);
-        if (assets > maxAssets) revert ERC4626ExceededMaxDeposit(receiver, assets, maxAssets);
+        if (assets > maxAssets)
+            revert ERC4626ExceededMaxDeposit(receiver, assets, maxAssets);
 
-        shares = _convertToSharesWithTotals(assets, totalSupply(), newTotalAssets, Math.Rounding.Floor);
+        shares = _convertToSharesWithTotals(
+            assets,
+            totalSupply(),
+            newTotalAssets,
+            Math.Rounding.Floor
+        );
         _deposit(msg.sender, receiver, assets, shares);
     }
 
     /// @inheritdoc IERC4626
-    function mint(uint256 shares, address receiver) external nonReentrant whenNotPaused returns (uint256 assets) {
+    function mint(
+        uint256 shares,
+        address receiver
+    ) external nonReentrant whenNotPaused returns (uint256 assets) {
         uint256 newTotalAssets = _accrueFee();
         uint256 supply = totalSupply();
 
         uint256 maxShares = _maxMint(supply, newTotalAssets);
-        if (shares > maxShares) revert ERC4626ExceededMaxMint(receiver, shares, maxShares);
+        if (shares > maxShares)
+            revert ERC4626ExceededMaxMint(receiver, shares, maxShares);
 
-        assets = _convertToAssetsWithTotals(shares, supply, newTotalAssets, Math.Rounding.Ceil);
+        assets = _convertToAssetsWithTotals(
+            shares,
+            supply,
+            newTotalAssets,
+            Math.Rounding.Ceil
+        );
         _deposit(msg.sender, receiver, assets, shares);
     }
 
     /// @inheritdoc IERC4626
-    function withdraw(uint256 assets, address receiver, address owner_)
-        external
-        nonReentrant
-        whenNotPaused
-        returns (uint256 shares)
-    {
+    function withdraw(
+        uint256 assets,
+        address receiver,
+        address owner_
+    ) external nonReentrant whenNotPaused returns (uint256 shares) {
         uint256 newTotalAssets = _accrueFee();
         uint256 supply = totalSupply();
 
         uint256 maxAssets = _maxWithdraw(owner_, supply, newTotalAssets);
-        if (assets > maxAssets) revert ERC4626ExceededMaxWithdraw(owner_, assets, maxAssets);
+        if (assets > maxAssets)
+            revert ERC4626ExceededMaxWithdraw(owner_, assets, maxAssets);
 
-        shares = _convertToSharesWithTotals(assets, supply, newTotalAssets, Math.Rounding.Ceil);
+        shares = _convertToSharesWithTotals(
+            assets,
+            supply,
+            newTotalAssets,
+            Math.Rounding.Ceil
+        );
         _withdraw(msg.sender, receiver, owner_, assets, shares);
     }
 
     /// @inheritdoc IERC4626
-    function redeem(uint256 shares, address receiver, address owner_)
-        external
-        nonReentrant
-        whenNotPaused
-        returns (uint256 assets)
-    {
+    function redeem(
+        uint256 shares,
+        address receiver,
+        address owner_
+    ) external nonReentrant whenNotPaused returns (uint256 assets) {
         uint256 newTotalAssets = _accrueFee();
         uint256 supply = totalSupply();
 
         uint256 maxShares = _maxRedeem(owner_, supply, newTotalAssets);
-        if (shares > maxShares) revert ERC4626ExceededMaxRedeem(owner_, shares, maxShares);
+        if (shares > maxShares)
+            revert ERC4626ExceededMaxRedeem(owner_, shares, maxShares);
 
-        assets = _convertToAssetsWithTotals(shares, supply, newTotalAssets, Math.Rounding.Floor);
+        assets = _convertToAssetsWithTotals(
+            shares,
+            supply,
+            newTotalAssets,
+            Math.Rounding.Floor
+        );
         _withdraw(msg.sender, receiver, owner_, assets, shares);
     }
 
@@ -329,7 +422,9 @@ contract TidewaterVault is ERC20, IERC4626, Ownable2Step, Pausable, ReentrancyGu
     }
 
     /// @notice Moves `assets` of idle underlying into the strategy.
-    function allocate(uint256 assets) external nonReentrant whenNotPaused onlyKeeper {
+    function allocate(
+        uint256 assets
+    ) external nonReentrant whenNotPaused onlyKeeper {
         IStrategy s = strategy;
         if (address(s) == address(0)) revert NoStrategy();
 
@@ -343,7 +438,9 @@ contract TidewaterVault is ERC20, IERC4626, Ownable2Step, Pausable, ReentrancyGu
 
     /// @notice Pulls `assets` of underlying out of the strategy back to the vault.
     /// @param assets Amount to pull; type(uint256).max pulls everything currently withdrawable.
-    function deallocate(uint256 assets) external nonReentrant onlyKeeperOrGuardian {
+    function deallocate(
+        uint256 assets
+    ) external nonReentrant onlyKeeperOrGuardian {
         IStrategy s = strategy;
         if (address(s) == address(0)) revert NoStrategy();
 
@@ -371,11 +468,18 @@ contract TidewaterVault is ERC20, IERC4626, Ownable2Step, Pausable, ReentrancyGu
 
     /// @notice Replaces the strategy. The current strategy must be fully deallocated first.
     /// @param newStrategy The new strategy, or address(0) to detach.
-    function setStrategy(IStrategy newStrategy) external nonReentrant onlyOwner {
+    function setStrategy(
+        IStrategy newStrategy
+    ) external nonReentrant onlyOwner {
         IStrategy oldStrategy = strategy;
-        if (address(oldStrategy) != address(0) && oldStrategy.totalAssets() != 0) revert StrategyNotEmpty();
+        if (
+            address(oldStrategy) != address(0) && oldStrategy.totalAssets() != 0
+        ) revert StrategyNotEmpty();
         if (address(newStrategy) != address(0)) {
-            if (newStrategy.asset() != address(_asset) || newStrategy.vault() != address(this)) {
+            if (
+                newStrategy.asset() != address(_asset) ||
+                newStrategy.vault() != address(this)
+            ) {
                 revert StrategyMismatch();
             }
         }
@@ -390,7 +494,8 @@ contract TidewaterVault is ERC20, IERC4626, Ownable2Step, Pausable, ReentrancyGu
 
     function setPerformanceFee(uint256 newFee) external nonReentrant onlyOwner {
         if (newFee > MAX_PERFORMANCE_FEE) revert FeeTooHigh();
-        if (newFee != 0 && feeRecipient == address(0)) revert FeeRecipientNotSet();
+        if (newFee != 0 && feeRecipient == address(0))
+            revert FeeRecipientNotSet();
 
         // Settle yield earned so far under the old fee.
         _accrueFee();
@@ -399,8 +504,11 @@ contract TidewaterVault is ERC20, IERC4626, Ownable2Step, Pausable, ReentrancyGu
         emit PerformanceFeeUpdated(newFee);
     }
 
-    function setFeeRecipient(address newFeeRecipient) external nonReentrant onlyOwner {
-        if (newFeeRecipient == address(0) && performanceFee != 0) revert FeeRecipientNotSet();
+    function setFeeRecipient(
+        address newFeeRecipient
+    ) external nonReentrant onlyOwner {
+        if (newFeeRecipient == address(0) && performanceFee != 0)
+            revert FeeRecipientNotSet();
 
         // Pay fees owed so far to the old recipient.
         _accrueFee();
@@ -429,7 +537,12 @@ contract TidewaterVault is ERC20, IERC4626, Ownable2Step, Pausable, ReentrancyGu
     //////////////////////////////////////////////////////////////*/
 
     /// @dev Expects `_accrueFee` to have been called in the same transaction.
-    function _deposit(address caller, address receiver, uint256 assets, uint256 shares) internal {
+    function _deposit(
+        address caller,
+        address receiver,
+        uint256 assets,
+        uint256 shares
+    ) internal {
         _asset.safeTransferFrom(caller, address(this), assets);
         _mint(receiver, shares);
 
@@ -440,7 +553,13 @@ contract TidewaterVault is ERC20, IERC4626, Ownable2Step, Pausable, ReentrancyGu
 
     /// @dev Expects `_accrueFee` to have been called in the same transaction and `assets` to be within the
     ///      liquidity limit computed by `_maxWithdraw` / `_maxRedeem`.
-    function _withdraw(address caller, address receiver, address owner_, uint256 assets, uint256 shares) internal {
+    function _withdraw(
+        address caller,
+        address receiver,
+        address owner_,
+        uint256 assets,
+        uint256 shares
+    ) internal {
         if (caller != owner_) _spendAllowance(owner_, caller, shares);
         _burn(owner_, shares);
 
@@ -462,7 +581,8 @@ contract TidewaterVault is ERC20, IERC4626, Ownable2Step, Pausable, ReentrancyGu
         if (address(s) == address(0)) revert InsufficientLiquidity();
 
         s.withdraw(assets - idle, address(this));
-        if (_asset.balanceOf(address(this)) < assets) revert InsufficientLiquidity();
+        if (_asset.balanceOf(address(this)) < assets)
+            revert InsufficientLiquidity();
     }
 
     /*//////////////////////////////////////////////////////////////
@@ -484,7 +604,11 @@ contract TidewaterVault is ERC20, IERC4626, Ownable2Step, Pausable, ReentrancyGu
     /// @dev Fee shares owed on yield since the last checkpoint, and the current totalAssets.
     ///      The fee is `performanceFee` of the yield, paid by minting shares worth exactly that many assets
     ///      at the post-fee share price (rounded down, in favor of depositors).
-    function _accruedFeeShares() internal view returns (uint256 feeShares, uint256 newTotalAssets) {
+    function _accruedFeeShares()
+        internal
+        view
+        returns (uint256 feeShares, uint256 newTotalAssets)
+    {
         newTotalAssets = totalAssets();
 
         uint256 fee = performanceFee;
@@ -493,7 +617,12 @@ contract TidewaterVault is ERC20, IERC4626, Ownable2Step, Pausable, ReentrancyGu
 
         uint256 supply = totalSupply();
         uint256 feeAssets = (newTotalAssets - last).mulDiv(fee, BPS);
-        feeShares = _convertToSharesWithTotals(feeAssets, supply, newTotalAssets - feeAssets, Math.Rounding.Floor);
+        feeShares = _convertToSharesWithTotals(
+            feeAssets,
+            supply,
+            newTotalAssets - feeAssets,
+            Math.Rounding.Floor
+        );
 
         // Unreachable for real tokens (needs ~1e77 shares), but guarantees that `totalSupply + feeShares` and
         // the virtual-share offset stay representable, so no view (incl. max*) can overflow-revert.
@@ -512,37 +641,56 @@ contract TidewaterVault is ERC20, IERC4626, Ownable2Step, Pausable, ReentrancyGu
                          INTERNAL: LIMIT LOGIC
     //////////////////////////////////////////////////////////////*/
 
-    function _remainingCap(uint256 totalAssets_) internal view returns (uint256) {
+    function _remainingCap(
+        uint256 totalAssets_
+    ) internal view returns (uint256) {
         uint256 cap = depositCap;
         if (cap == type(uint256).max) return type(uint256).max;
         return cap > totalAssets_ ? cap - totalAssets_ : 0;
     }
 
-    function _maxMint(uint256 newTotalSupply, uint256 newTotalAssets) internal view returns (uint256) {
+    function _maxMint(
+        uint256 newTotalSupply,
+        uint256 newTotalAssets
+    ) internal view returns (uint256) {
         uint256 remaining = _remainingCap(newTotalAssets);
         if (remaining == type(uint256).max) return type(uint256).max;
         // Rounding down guarantees previewMint(maxMint) <= remaining cap.
-        return _convertToSharesWithTotals(remaining, newTotalSupply, newTotalAssets, Math.Rounding.Floor);
+        return
+            _convertToSharesWithTotals(
+                remaining,
+                newTotalSupply,
+                newTotalAssets,
+                Math.Rounding.Floor
+            );
     }
 
-    function _maxWithdraw(address owner_, uint256 newTotalSupply, uint256 newTotalAssets)
-        internal
-        view
-        returns (uint256)
-    {
-        uint256 ownerAssets =
-            _convertToAssetsWithTotals(balanceOf(owner_), newTotalSupply, newTotalAssets, Math.Rounding.Floor);
+    function _maxWithdraw(
+        address owner_,
+        uint256 newTotalSupply,
+        uint256 newTotalAssets
+    ) internal view returns (uint256) {
+        uint256 ownerAssets = _convertToAssetsWithTotals(
+            balanceOf(owner_),
+            newTotalSupply,
+            newTotalAssets,
+            Math.Rounding.Floor
+        );
         return Math.min(ownerAssets, _availableLiquidity());
     }
 
-    function _maxRedeem(address owner_, uint256 newTotalSupply, uint256 newTotalAssets)
-        internal
-        view
-        returns (uint256)
-    {
+    function _maxRedeem(
+        address owner_,
+        uint256 newTotalSupply,
+        uint256 newTotalAssets
+    ) internal view returns (uint256) {
         // Rounding down guarantees previewRedeem(result) <= available liquidity.
-        uint256 liquidityShares =
-            _convertToSharesWithTotals(_availableLiquidity(), newTotalSupply, newTotalAssets, Math.Rounding.Floor);
+        uint256 liquidityShares = _convertToSharesWithTotals(
+            _availableLiquidity(),
+            newTotalSupply,
+            newTotalAssets,
+            Math.Rounding.Floor
+        );
         return Math.min(balanceOf(owner_), liquidityShares);
     }
 
@@ -568,7 +716,12 @@ contract TidewaterVault is ERC20, IERC4626, Ownable2Step, Pausable, ReentrancyGu
         uint256 newTotalAssets,
         Math.Rounding rounding
     ) internal view returns (uint256) {
-        return assets.mulDiv(newTotalSupply + 10 ** _decimalsOffset, newTotalAssets + 1, rounding);
+        return
+            assets.mulDiv(
+                newTotalSupply + 10 ** _decimalsOffset,
+                newTotalAssets + 1,
+                rounding
+            );
     }
 
     function _convertToAssetsWithTotals(
@@ -577,12 +730,20 @@ contract TidewaterVault is ERC20, IERC4626, Ownable2Step, Pausable, ReentrancyGu
         uint256 newTotalAssets,
         Math.Rounding rounding
     ) internal view returns (uint256) {
-        return shares.mulDiv(newTotalAssets + 1, newTotalSupply + 10 ** _decimalsOffset, rounding);
+        return
+            shares.mulDiv(
+                newTotalAssets + 1,
+                newTotalSupply + 10 ** _decimalsOffset,
+                rounding
+            );
     }
 
-    function _tryGetAssetDecimals(IERC20 asset_) private view returns (bool, uint8) {
-        (bool success, bytes memory data) =
-            address(asset_).staticcall(abi.encodeCall(IERC20Metadata.decimals, ()));
+    function _tryGetAssetDecimals(
+        IERC20 asset_
+    ) private view returns (bool, uint8) {
+        (bool success, bytes memory data) = address(asset_).staticcall(
+            abi.encodeCall(IERC20Metadata.decimals, ())
+        );
         if (success && data.length >= 32) {
             uint256 returned = abi.decode(data, (uint256));
             // casting to 'uint8' is safe because the value was range-checked on the same line

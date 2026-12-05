@@ -88,3 +88,29 @@ F1 - checks out. its certantly low at best. maybe even an informational. very ea
 F2 - real good, I think medium is a bit high. for this to work as written requires some insane luck/prerequisites. definetly lower tier, but still, real vector ✅
 
 F3 - barely informational worthy✅
+
+3. the bread and butter - manual analysis. i will be looking for high grade exploits with manual analysis. My focus will be on unpriviledged accounts. i will make a rough threat model from the flowchart from before, and using it i will be able to manually check out the code in a more efficient route.
+
+so going one by one on the entry functions, starting with redeem, i saw i can put any owner address, so i started looking what if i put a random address and shares as zeros. the function does not revert, which means one could use it for messing with ofchain indexors/monitors but besides that everything is sound.
+
+withdraw looks good, nothing caught my eye
+
+mint i saw 'uint256 maxShares = maxMint(supply, newTotalAssets); if (shares > maxShares) revert ERC4626ExceededMaxMint(receiver, shares, maxShares);' which got me interested, i went on looking for what exactly controls maxMint to see if one could force the return to be so low it would DOS this mint function. - no everything is fine there. it reverts when the balance amount hits the owner set cap, all good. though it has the DM-03 overflow issue
+
+deposit is good.
+
+i quickly checked out if this vault has any custom per user fund tracking system. it doesn't. i wondered if the ability to freely send/approve/sendFrom the shares could mess anything up in the accounting. it cannot.
+
+lastly about accrueFee, it has no args. the only considerration was can it be called at a bad time, but in a read vault with real activity, accrueFee would be getting called all the time.
+
+while looking through the priveledged roles, i see that the owner can steal all funds inside strategies by plugging in a fake strategy he wrote which just sends the money to his account. also he could make a totalAssets() return a safe number so everything looks OK. No timelock, no nothing, just take the money in one transaction.
+
+same for other priveldged roles, the no timelock sucks. users don't get any heads up on whats happening.
+
+while reading the documentation i thought about if this is enforced EXACTLY as written. so i asked claude to "read the readme (their documentation) very precicely. then check what the code does. make sure the code does exactly as written. if not mark that up as a finding and write it here" after it came back to me with a few findings, i told it "recheck yourself, be thourough. and if your findings survive, write this up in a "documentation_missmatch.md"".
+
+after reading it through, i aggree with all three findings here, for the last one i would consider it a low maybe, we'll see.
+
+also Supported assets should be explicitly limited to standard non-rebasing, non-fee tokens. 18-decimal assets need a nonzero minimum decimalsOffset or a zero-share check. The USDT fee switch and issuer pause/blocklist are accepted external risks.
+
+modifiers are all present where they are supposed to be. a good thing is that whenNotPaused is NOT placed on functions its not supposed to be on like deallocate and such. no user external function doesn't have nonReentrant modifier in the whole vault, good.
